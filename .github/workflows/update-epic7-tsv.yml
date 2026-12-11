@@ -1,0 +1,39 @@
+name: Update Epic Seven Mozkey TSV
+
+on:
+  schedule:
+    - cron: "0 0 * * 1" # 毎週月曜 09:00 JST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-tsv:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Generate TSV
+        run: python3 scripts/generate_epic7_tsv.py
+
+      - name: Commit and push if changed
+        run: |
+          if git diff --quiet dist/epic7_chars.tsv; then
+            echo "No changes detected."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/epic7_chars.tsv
+          git commit -m "chore(dict): update epic7_chars.tsv"
+          git push
